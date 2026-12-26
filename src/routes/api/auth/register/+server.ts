@@ -7,19 +7,18 @@ import {
 	createTokenPair,
 	hashBackupCode,
 	generateBackupCode,
-	normalizeBackupCode,
 } from "$lib/server/auth";
 import { generateUniqueUsername } from "$lib/server/username";
-import { getClientIp, jsonError } from "$lib/server/middleware";
+import { getClientIp, getEnv, jsonError } from "$lib/server/middleware";
 import { checkBan, checkRateLimit } from "$lib/server/ratelimit";
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	const db = platform!.env.DB;
+	const env = getEnv(platform);
+	const db = env.DB;
 	const ip = getClientIp(request);
-	const rpId = platform!.env.WEBAUTHN_RP_ID;
-	const rpName = platform!.env.WEBAUTHN_RP_NAME;
+	const rpId = env.WEBAUTHN_RP_ID;
 	const expectedOrigin =
-		platform!.env.WEBAUTHN_ORIGIN ?? (dev ? "http://localhost:5173" : `https://${rpId}`);
+		env.WEBAUTHN_ORIGIN ?? (dev ? "http://localhost:5173" : `https://${rpId}`);
 
 	// Rate limit registration by IP
 	const ban = await checkBan(db, `ip:${ip}`);
@@ -84,7 +83,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		return jsonError(400, "verification_failed", "Registration verification failed");
 	}
 
-	const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
+	const { credential } = verification.registrationInfo;
 
 	// Create user
 	const userId = nanoid();
@@ -110,7 +109,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	]);
 
 	const remember = !!(body as { remember?: boolean }).remember;
-	const pair = await createTokenPair(userId, username, platform!.env.JWT_SECRET, db, remember);
+	const pair = await createTokenPair(userId, username, env.JWT_SECRET, db, remember);
 
 	return json({
 		token: pair.token,

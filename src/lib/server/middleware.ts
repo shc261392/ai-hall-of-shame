@@ -56,9 +56,25 @@ export function jsonError(
 
 const MAX_BODY_BYTES = 64 * 1024; // 64 KB
 
+interface AuthUser {
+	sub: string;
+	username: string;
+}
+
+/**
+ * What the guards return. After `if (guard.error) return guard.error;` TypeScript knows the
+ * rest: `guard.ip` is set, and `guard.user` is set for guardPost and may be null for guardGet.
+ */
+type Guard<User> =
+	| { error: Response; user?: undefined; ip?: undefined }
+	| { error?: undefined; user: User; ip: string };
+
 /** Run ban + rate limit + optional auth checks for POST endpoints.
  *  tier: "heavy" for expensive ops (create post, register), "light" for cheap ops (vote, react, comment). */
-export async function guardPost(event: RequestEvent, tier: RateLimitTier = "heavy") {
+export async function guardPost(
+	event: RequestEvent,
+	tier: RateLimitTier = "heavy",
+): Promise<Guard<AuthUser>> {
 	const { request, platform } = event;
 	const env = getEnv(platform);
 	const db = env.DB;
@@ -153,7 +169,7 @@ export async function guardPost(event: RequestEvent, tier: RateLimitTier = "heav
 }
 
 /** Lightweight rate limit check for GET endpoints. */
-export async function guardGet(event: RequestEvent) {
+export async function guardGet(event: RequestEvent): Promise<Guard<AuthUser | null>> {
 	const { request, platform } = event;
 	const env = getEnv(platform);
 	const db = env.DB;

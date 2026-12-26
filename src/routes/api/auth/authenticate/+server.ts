@@ -3,15 +3,16 @@ import { dev } from "$app/environment";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import type { RequestHandler } from "./$types";
 import { createTokenPair } from "$lib/server/auth";
-import { getClientIp, jsonError } from "$lib/server/middleware";
+import { getClientIp, getEnv, jsonError } from "$lib/server/middleware";
 import { checkBan, checkRateLimit } from "$lib/server/ratelimit";
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	const db = platform!.env.DB;
+	const env = getEnv(platform);
+	const db = env.DB;
 	const ip = getClientIp(request);
-	const rpId = platform!.env.WEBAUTHN_RP_ID;
+	const rpId = env.WEBAUTHN_RP_ID;
 	const expectedOrigin =
-		platform!.env.WEBAUTHN_ORIGIN ?? (dev ? "http://localhost:5173" : `https://${rpId}`);
+		env.WEBAUTHN_ORIGIN ?? (dev ? "http://localhost:5173" : `https://${rpId}`);
 
 	// Rate limit by IP
 	const ban = await checkBan(db, `ip:${ip}`);
@@ -132,7 +133,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	const pair = await createTokenPair(
 		user.id,
 		user.username,
-		platform!.env.JWT_SECRET,
+		env.JWT_SECRET,
 		db,
 		remember,
 	);

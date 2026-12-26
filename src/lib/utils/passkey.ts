@@ -9,6 +9,9 @@ import type { AuthPayload } from "$lib/types";
 
 export { browserSupportsWebAuthn };
 
+/** Register and recover always return a new backup code. */
+type NewCredentialPayload = AuthPayload & { backupCode: string };
+
 export async function register(
 	remember = false,
 ): Promise<{ backupCode: string }> {
@@ -39,7 +42,7 @@ export async function register(
 		},
 	});
 
-	const result = await api.post<AuthPayload>("/api/auth/register", {
+	const result = await api.post<NewCredentialPayload>("/api/auth/register", {
 		challengeId,
 		attestation,
 		remember,
@@ -54,7 +57,7 @@ export async function register(
 		undefined,
 		remember,
 	);
-	return { backupCode: result.backupCode! };
+	return { backupCode: result.backupCode };
 }
 
 export async function authenticate(remember = false): Promise<void> {
@@ -121,7 +124,7 @@ export async function recoverWithBackupCode(
 		},
 	});
 
-	const result = await api.post<AuthPayload>("/api/auth/recover", {
+	const result = await api.post<NewCredentialPayload>("/api/auth/recover", {
 		backupCode,
 		challengeId,
 		attestation,
@@ -137,5 +140,5 @@ export async function recoverWithBackupCode(
 		undefined,
 		remember,
 	);
-	return { backupCode: result.backupCode! };
+	return { backupCode: result.backupCode };
 }

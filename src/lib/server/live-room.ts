@@ -7,11 +7,6 @@
  * a `deleted_classes` migration is deployed.
  */
 export class LiveRoom implements DurableObject {
-	constructor(
-		private state: DurableObjectState,
-		private env: unknown,
-	) {}
-
 	async fetch(_request: Request): Promise<Response> {
 		return new Response("Deprecated — use polling", { status: 410 });
 	}
