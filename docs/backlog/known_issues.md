@@ -4,7 +4,7 @@
 > Critical, High, and Blocker issues are fixed immediately.
 > Medium and Low items are tracked here for future work.
 >
-> Last updated after Phase 4 (CI/CD, docs consolidation, 121 tests passing).
+> Last updated after Phase 4.
 
 ---
 
@@ -43,6 +43,9 @@ The `LiveRoom` DO provides real-time SSE broadcasting for votes, comments, and r
 **Source**: Security Expert (C1, M6)
 SvelteKit SPA injects inline scripts, requiring `unsafe-inline` in `script-src`. Tailwind CSS v4 injects inline styles requiring `unsafe-inline` in `style-src`. Hash-based CSP is complex with SvelteKit's runtime. Investigate nonce-based CSP or adapter-level CSP support when available.
 
+### MEDIUM — CSP and X-Frame-Options Missing on Pages
+`_headers` applies to static assets only. HTML and API responses come from the Worker, so they are sent without CSP, `X-Frame-Options`, `nosniff` and `Referrer-Policy` (checked with `wrangler dev` on the production build). Set them in `src/hooks.server.ts`.
+
 ### MEDIUM — Refresh Token Family Tracking
 **Source**: Security Expert (M1)
 If a refresh token is stolen and used, the legitimate user's next refresh attempt will fail (token already consumed), but the server doesn't detect the theft and revoke all tokens in the family. Implement refresh token rotation with family tracking so stolen chains are detected and all related tokens invalidated.
@@ -69,7 +72,7 @@ No audit trail for security-sensitive actions (login, registration, recovery, ba
 
 ### LOW — Tokens in Web Storage
 **Source**: Security Expert (L5)
-Access and refresh tokens are stored in `sessionStorage`. This is an architectural trade-off for the SPA model (no cookies, no SSR). XSS could exfiltrate tokens, but CSP and DOMPurify mitigate this. Short-lived access tokens (15 min) limit exposure.
+Access and refresh tokens are stored in `sessionStorage`. This is an architectural trade-off for the SPA model (no cookies, no SSR). XSS could exfiltrate tokens, but CSP and the markdown allow list (`xss`) mitigate this. Short-lived access tokens (15 min) limit exposure.
 
 ### LOW — Test Endpoints in Production Bundle
 **Source**: Code Reviewer
