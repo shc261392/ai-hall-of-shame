@@ -3,7 +3,7 @@ import { createTestUser, authHeaders, clearRateLimits } from "../helpers/auth";
 
 test.beforeEach(() => clearRateLimits());
 
-const BASE = "http://localhost:5173";
+const BASE = process.env.PLAYWRIGHT_BASE_URL as string;
 
 // These tests create real posts in the local dev DB.
 // Run `pnpm dev:setup` before running tests to ensure tables exist.

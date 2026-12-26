@@ -3,7 +3,7 @@ import { createTestUser, authHeaders, clearRateLimits } from "../helpers/auth";
 
 test.beforeEach(() => clearRateLimits());
 
-const BASE = "http://localhost:5173";
+const BASE = process.env.PLAYWRIGHT_BASE_URL as string;
 
 test.describe("POST /api/auth/refresh — validation", () => {
 	test("rejects invalid JSON body (400)", async ({ request }) => {
