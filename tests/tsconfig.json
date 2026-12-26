@@ -5,7 +5,7 @@
             "node",
             "@playwright/test"
         ],
-        "moduleResolution": "node",
+        "noEmit": true,
         "lib": [
             "es2022"
         ]

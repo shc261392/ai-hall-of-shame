@@ -1,6 +1,6 @@
 /**
  * Strip all markdown formatting and return plain text.
- * Zero-dependency — separated from markdown.ts to avoid pulling in marked+dompurify.
+ * Zero-dependency — separated from markdown.ts to avoid pulling in marked+xss.
  */
 export function stripMarkdown(markdown: string): string {
 	if (!markdown) return "";

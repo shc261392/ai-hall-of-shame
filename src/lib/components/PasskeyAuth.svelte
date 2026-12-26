@@ -65,10 +65,6 @@
 		if (e.target === e.currentTarget) onclose();
 	}
 
-	function initFocusTrap(node: HTMLElement) {
-		const cleanup = trapFocus(node);
-		return { destroy: cleanup };
-	}
 </script>
 
 {#if newBackupCode}
@@ -84,7 +80,7 @@
 		onkeydown={(e) => e.key === 'Escape' && onclose()}
 		onclick={handleBackdropClick}
 	>
-		<div class="mx-4 w-full max-w-sm rounded-xl border border-shame-700 bg-shame-900 p-6 shadow-2xl" use:initFocusTrap>
+		<div class="mx-4 w-full max-w-sm rounded-xl border border-shame-700 bg-shame-900 p-6 shadow-2xl" {@attach trapFocus}>
 			<div class="flex items-center justify-between mb-4">
 				<h2 id="passkey-auth-title" class="text-lg font-bold text-shame-100">
 					{mode === 'main' ? '🔐 Passkey Auth' : '🔑 Recover Account'}

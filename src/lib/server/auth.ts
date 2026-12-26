@@ -235,7 +235,7 @@ export async function createApiKey(
 	}
 
 	const rawKey = API_KEY_PREFIX + nanoid(48);
-	const prefix = rawKey.slice(0, 12) + "...";
+	const prefix = `${rawKey.slice(0, 12)}...`;
 	const keyHash = await hashApiKey(rawKey);
 	const keyId = nanoid();
 	const expiresAt = Math.floor(Date.now() / 1000) + API_KEY_EXPIRY_DAYS * 24 * 60 * 60;

@@ -16,10 +16,6 @@
 		setTimeout(() => (copied = false), 2000);
 	}
 
-	function initFocusTrap(node: HTMLElement) {
-		const cleanup = trapFocus(node);
-		return { destroy: cleanup };
-	}
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -31,7 +27,7 @@
 	tabindex="-1"
 	onkeydown={(e) => e.key === 'Escape' && confirmed && onclose()}
 >
-	<div class="mx-4 w-full max-w-sm rounded-xl border border-warning-500/50 bg-shame-900 p-6 shadow-2xl" use:initFocusTrap>
+	<div class="mx-4 w-full max-w-sm rounded-xl border border-warning-500/50 bg-shame-900 p-6 shadow-2xl" {@attach trapFocus}>
 		<div class="mb-4 text-center">
 			<span class="text-3xl" aria-hidden="true">⚠️</span>
 			<h2 id="backup-code-title" class="mt-2 text-lg font-bold text-warning-500">Save Your Backup Code</h2>
