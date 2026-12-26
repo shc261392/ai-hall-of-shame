@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+      # SvelteKit, its Cloudflare adapter and TypeScript only move to a new major together.
+      sveltekit-major:
+        patterns: ["@sveltejs/*", svelte, svelte-check, typescript, vite]
+        update-types: [major]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+    ignore:
+      # Keep the Node types on the oldest Node version we support.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
