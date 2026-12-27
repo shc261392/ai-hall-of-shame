@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-cloudflare';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import { CSP_DIRECTIVES } from './src/lib/server/security-headers.ts';
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -16,6 +17,8 @@ const config = {
 				remoteBindings: !process.env.CI
 			}
 		}),
+		// Hashes, not nonces: pages are cached and shared between visitors, so a nonce would be reused
+		csp: { mode: 'hash', directives: CSP_DIRECTIVES },
 		alias: {
 			$lib: './src/lib'
 		}

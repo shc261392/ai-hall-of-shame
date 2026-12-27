@@ -1,5 +1,6 @@
 /**
- * Dev server for the E2E tests: `node scripts/e2e-server.js <port>`.
+ * Server for the E2E tests: `node scripts/e2e-server.js <port>`.
+ * `vite dev` by default; with E2E_BUILD=1 the production build under `wrangler dev`.
  *
  * Playwright starts this by itself (see playwright.config.ts). Everything is local and
  * throwaway: a fresh D1 database and test-only variables under .wrangler/e2e, so your own
@@ -38,6 +39,15 @@ const migrate = spawnSync(
 );
 if (migrate.status !== 0) process.exit(migrate.status ?? 1);
 
-const vite = spawn(bin("vite"), ["dev", "--port", port, "--strictPort"], { env, stdio: "inherit" });
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => vite.kill(signal));
-vite.on("exit", (code) => process.exit(code ?? 0));
+const server = process.env.E2E_BUILD
+	? spawn(
+			bin("wrangler"),
+			[
+				...["dev", "--local", "--port", port, "--inspector-port", "0"],
+				...["--persist-to", stateDir, "--env-file", `${stateDir}/vars.env`],
+			],
+			{ env, stdio: ["ignore", "inherit", "inherit"] },
+		)
+	: spawn(bin("vite"), ["dev", "--port", port, "--strictPort"], { env, stdio: "inherit" });
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
+server.on("exit", (code) => process.exit(code ?? 0));

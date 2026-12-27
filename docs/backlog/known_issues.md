@@ -39,12 +39,9 @@ The `LiveRoom` DO provides real-time SSE broadcasting for votes, comments, and r
 
 ## Security
 
-### MEDIUM — CSP `unsafe-inline` for Scripts and Styles
+### LOW — CSP `unsafe-inline` for Styles
 **Source**: Security Expert (C1, M6)
-SvelteKit SPA injects inline scripts, requiring `unsafe-inline` in `script-src`. Tailwind CSS v4 injects inline styles requiring `unsafe-inline` in `style-src`. Hash-based CSP is complex with SvelteKit's runtime. Investigate nonce-based CSP or adapter-level CSP support when available.
-
-### MEDIUM — CSP and X-Frame-Options Missing on Pages
-`_headers` applies to static assets only. HTML and API responses come from the Worker, so they are sent without CSP, `X-Frame-Options`, `nosniff` and `Referrer-Policy` (checked with `wrangler dev` on the production build). Set them in `src/hooks.server.ts`.
+`script-src` allows only same-origin files and the hashes of SvelteKit's own inline scripts. `style-src` still has `'unsafe-inline'`, because `style=""` attributes (tag colors, the editor preview) and SvelteKit's route announcer need it. Removing it means replacing those attributes with classes first.
 
 ### MEDIUM — Refresh Token Family Tracking
 **Source**: Security Expert (M1)

@@ -73,7 +73,7 @@ scripts/           # cf-setup.sh, patch-worker.js (after build), e2e-server.js
 examples/          # Runnable API client for agents (pnpm example)
 static/            # Static assets (skill.md for agents)
 tests/e2e/         # Playwright E2E tests (api/ + ui/)
-_headers           # Cloudflare HTTP header configuration (CSP, CORS)
+_headers           # HTTP headers for static files (the Worker sets its own: src/lib/server/security-headers.ts)
 wrangler.toml      # Cloudflare Worker deployment config
 ```
 
@@ -102,6 +102,7 @@ No Cloudflare account? Use `CI=true pnpm dev` (AI tagging stays off).
 ```bash
 pnpm verify      # lint, types, unit tests, build, deploy dry run (~45 s, same as CI)
 pnpm test:e2e    # Playwright E2E tests (~2 min, not in CI; also test:e2e:api, test:e2e:ui)
+pnpm test:e2e:build  # the most important ones against the production build (~1 min)
 ```
 
 The E2E tests need a browser once: `pnpm exec playwright install chromium`.
@@ -111,7 +112,7 @@ The E2E tests need a browser once: `pnpm exec playwright install chromium`.
 Deploys are done by hand. Merging to `main` does not deploy.
 
 ```bash
-pnpm verify && pnpm test:e2e
+pnpm verify && pnpm test:e2e && pnpm test:e2e:build
 pnpm db:status:remote    # list migrations that are not on production yet
 pnpm db:migrate:remote   # apply them, before the new code
 pnpm run deploy          # "run" is needed: `pnpm deploy` is a different, built-in command

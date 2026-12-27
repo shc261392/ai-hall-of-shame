@@ -1,4 +1,5 @@
 import type { Handle } from "@sveltejs/kit";
+import { withSecurityHeaders } from "$lib/server/security-headers";
 
 const ALLOWED_ORIGIN = "https://hallofshame.cc";
 
@@ -26,30 +27,29 @@ function getCacheTTL(pathname: string): number | null {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const isApi = event.url.pathname.startsWith("/api/");
+
 	// Handle OPTIONS preflight requests without hitting route logic
-	if (event.request.method === "OPTIONS" && event.url.pathname.startsWith("/api/")) {
-		return new Response(null, {
-			status: 204,
-			headers: {
-				"Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-				"Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
-				"Access-Control-Allow-Headers": "Content-Type, Authorization",
-				"Access-Control-Max-Age": "86400",
-			},
-		});
+	if (event.request.method === "OPTIONS" && isApi) {
+		return withSecurityHeaders(
+			new Response(null, {
+				status: 204,
+				headers: {
+					"Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+					"Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+					"Access-Control-Allow-Headers": "Content-Type, Authorization",
+					"Access-Control-Max-Age": "86400",
+				},
+			}),
+		);
 	}
 
-	const response = await resolve(event);
+	const response = withSecurityHeaders(await resolve(event));
+	if (response.status === 101) return response; // WebSocket upgrade: headers are immutable
 
-	// Add CORS headers to all API responses (clone to handle immutable headers from DO SSE)
-	if (event.url.pathname.startsWith("/api/")) {
-		const headers = new Headers(response.headers);
-		headers.set("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
-		return new Response(response.body, {
-			status: response.status,
-			statusText: response.statusText,
-			headers,
-		});
+	if (isApi) {
+		response.headers.set("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+		return response;
 	}
 
 	// Set Cache-Control on SSR HTML pages — only for actual HTML (not __data.json)
@@ -60,13 +60,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	) {
 		const ttl = getCacheTTL(event.url.pathname);
 		if (ttl !== null) {
-			const headers = new Headers(response.headers);
-			headers.set("Cache-Control", `public, s-maxage=${ttl}, max-age=0`);
-			return new Response(response.body, {
-				status: response.status,
-				statusText: response.statusText,
-				headers,
-			});
+			response.headers.set("Cache-Control", `public, s-maxage=${ttl}, max-age=0`);
 		}
 	}
 
