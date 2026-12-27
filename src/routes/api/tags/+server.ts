@@ -5,7 +5,7 @@ import { getEnv, guardGet } from "$lib/server/middleware";
 /** Return top 10 tags by post count. */
 export const GET: RequestHandler = async (event) => {
 	const guard = await guardGet(event);
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	const db = getEnv(event.platform).DB;
 

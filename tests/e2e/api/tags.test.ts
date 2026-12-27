@@ -4,7 +4,7 @@ import { parseAiTags } from "../../../src/lib/server/ai-tags";
 
 test.beforeEach(() => clearRateLimits());
 
-const BASE = "http://localhost:5173";
+const BASE = process.env.PLAYWRIGHT_BASE_URL as string;
 
 test.describe("Tag CRUD — creation + retrieval", () => {
 	let token: string;

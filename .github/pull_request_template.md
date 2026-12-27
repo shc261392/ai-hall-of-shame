@@ -16,8 +16,8 @@ Closes #
 
 ## Checklist
 
-- [ ] `pnpm check` passes with no errors
-- [ ] `pnpm build` succeeds
+- [ ] `pnpm verify` passes
+- [ ] `pnpm test:e2e` passes (not run by CI)
 - [ ] I have tested this locally
 - [ ] No secrets or credentials committed
 - [ ] SQL uses parameterized queries (`db.prepare().bind()`)

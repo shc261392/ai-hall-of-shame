@@ -25,7 +25,7 @@ const SORT_ORDER = {
 
 export const GET: RequestHandler = async (event) => {
 	const guard = await guardGet(event);
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	const params = paginationSchema.safeParse(Object.fromEntries(event.url.searchParams));
 	if (!params.success) {
@@ -72,7 +72,7 @@ export const GET: RequestHandler = async (event) => {
 
 	if (postIds.length > 0) {
 		const placeholders = postIds.map(() => "?").join(",");
-		const authedUser = "user" in guard ? guard.user : null;
+		const authedUser = guard.user;
 
 		// Build batch of secondary queries
 		const statements: D1PreparedStatement[] = [
@@ -179,7 +179,7 @@ export const GET: RequestHandler = async (event) => {
 
 export const POST: RequestHandler = async (event) => {
 	const guard = await guardPost(event);
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	let body: unknown;
 	try {
@@ -197,7 +197,7 @@ export const POST: RequestHandler = async (event) => {
 	const db = env.DB;
 	const postId = nanoid();
 	const tags = [...new Set(parsed.data.tags)]; // dedupe
-	const user = guard.user as { sub: string; username: string };
+	const user = guard.user;
 
 	await db.batch([
 		db

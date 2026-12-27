@@ -73,4 +73,4 @@ if [ -n "${WEBAUTHN_RP_NAME:-}" ]; then
 fi
 
 echo ""
-echo "✅ Setup complete! Run 'pnpm deploy' to deploy."
+echo "✅ Setup complete! Run 'pnpm run deploy' to deploy."

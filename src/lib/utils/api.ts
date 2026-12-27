@@ -6,10 +6,10 @@ class ApiClient {
 	private refreshPromise: Promise<string | null> | null = null;
 
 	private getHeaders(): HeadersInit {
-		const headers: HeadersInit = { "Content-Type": "application/json" };
+		const headers: Record<string, string> = { "Content-Type": "application/json" };
 		const state = get(auth);
 		if (state.token) {
-			headers["Authorization"] = `Bearer ${state.token}`;
+			headers.Authorization = `Bearer ${state.token}`;
 		}
 		return headers;
 	}

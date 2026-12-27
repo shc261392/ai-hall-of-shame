@@ -8,13 +8,14 @@ import {
 	generateBackupCode,
 	normalizeBackupCode,
 } from "$lib/server/auth";
-import { getClientIp, jsonError } from "$lib/server/middleware";
+import { getClientIp, getEnv, jsonError } from "$lib/server/middleware";
 import { checkBan, checkRateLimit } from "$lib/server/ratelimit";
 
 export const POST: RequestHandler = async ({ request, platform }) => {
-	const db = platform!.env.DB;
+	const env = getEnv(platform);
+	const db = env.DB;
 	const ip = getClientIp(request);
-	const rpId = platform!.env.WEBAUTHN_RP_ID;
+	const rpId = env.WEBAUTHN_RP_ID;
 
 	// Rate limit recovery by IP (sensitive endpoint)
 	const ban = await checkBan(db, `ip:${ip}`);
@@ -78,7 +79,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
 	try {
 		const expectedOrigin =
-			platform!.env.WEBAUTHN_ORIGIN ?? (dev ? "http://localhost:5173" : `https://${rpId}`);
+			env.WEBAUTHN_ORIGIN ?? (dev ? "http://localhost:5173" : `https://${rpId}`);
 		verification = await verifyRegistrationResponse({
 			response: body.attestation as Parameters<typeof verifyRegistrationResponse>[0]["response"],
 			expectedChallenge: challengeRow.challenge,
@@ -130,7 +131,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		return jsonError(500, "user_not_found", "User record not found");
 	}
 
-	const pair = await createTokenPair(user.id, user.username, platform!.env.JWT_SECRET, db, false);
+	const pair = await createTokenPair(user.id, user.username, env.JWT_SECRET, db, false);
 
 	return json({
 		token: pair.token,

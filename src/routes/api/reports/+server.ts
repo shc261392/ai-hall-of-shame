@@ -1,14 +1,14 @@
 import { json } from "@sveltejs/kit";
 import { nanoid } from "nanoid";
 import type { RequestHandler } from "./$types";
-import { guardPost, jsonError } from "$lib/server/middleware";
+import { getEnv, guardPost, jsonError } from "$lib/server/middleware";
 import { reportSchema } from "$lib/server/validation";
 
 const REPORT_HIDE_THRESHOLD = 10;
 
 export const POST: RequestHandler = async (event) => {
 	const guard = await guardPost(event);
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	let body: unknown;
 	try {
@@ -23,8 +23,8 @@ export const POST: RequestHandler = async (event) => {
 	}
 
 	const { targetType, targetId, reason } = parsed.data;
-	const userId = guard.user!.sub;
-	const db = event.platform!.env.DB;
+	const userId = guard.user.sub;
+	const db = getEnv(event.platform).DB;
 
 	// Verify target exists and is not already deleted
 	const table = targetType === "post" ? "posts" : "comments";

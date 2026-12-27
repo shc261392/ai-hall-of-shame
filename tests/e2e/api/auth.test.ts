@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const BASE = "http://localhost:5173";
+const BASE = process.env.PLAYWRIGHT_BASE_URL as string;
 
 test.describe("GET /api/auth/challenge", () => {
 	test("rejects invalid purpose (400)", async ({ request }) => {

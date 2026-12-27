@@ -1,12 +1,12 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
-import { guardPost, jsonError } from "$lib/server/middleware";
+import { getEnv, guardPost, jsonError } from "$lib/server/middleware";
 import { voteSchema } from "$lib/server/validation";
 import { broadcast } from "$lib/server/broadcast";
 
 export const POST: RequestHandler = async (event) => {
 	const guard = await guardPost(event, "light");
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	let body: unknown;
 	try {
@@ -21,8 +21,8 @@ export const POST: RequestHandler = async (event) => {
 	}
 
 	const { targetId, targetType, value } = parsed.data;
-	const userId = guard.user!.sub;
-	const db = event.platform!.env.DB;
+	const userId = guard.user.sub;
+	const db = getEnv(event.platform).DB;
 
 	// Verify target exists and get owner for self-vote check
 	const table = targetType === "post" ? "posts" : "comments";
@@ -116,7 +116,7 @@ function broadcastVote(
 	db: D1Database,
 	commentPostId?: string,
 ) {
-	event.platform!.context.waitUntil(
+	event.platform?.context.waitUntil(
 		db
 			.prepare(`SELECT upvotes, downvotes FROM ${table} WHERE id = ?`)
 			.bind(targetId)

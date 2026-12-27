@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { renderMarkdown } from "./markdown";
+import { XSS_PAYLOADS } from "./xss-payloads";
 
 describe("renderMarkdown", () => {
 	it("returns empty string for empty input", () => {
@@ -73,5 +74,20 @@ describe("renderMarkdown", () => {
 		const html = renderMarkdown("**bold** and *italic*");
 		expect(html).toContain("<strong>");
 		expect(html).toContain("<em>");
+	});
+
+	// Every tag that is left must be on the allow list, with only link attributes on it.
+	it.each(XSS_PAYLOADS)("leaves nothing executable in: %s", (payload) => {
+		const html = renderMarkdown(payload);
+		for (const [, name, attrs] of html.matchAll(/<\/?([a-z][\w-]*)([^>]*)>/gi)) {
+			expect(name).toMatch(/^(p|br|strong|em|u|s|code|pre|a|[uo]l|li|blockquote|h[1-6]|hr)$/);
+			// nothing may be left outside of quoted attributes
+			expect(attrs.replace(/\s[\w-]+="[^"]*"/g, "")).toMatch(/^\s*\/?$/);
+			for (const [, attr, value] of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) {
+				expect(name).toBe("a");
+				expect(attr).toMatch(/^(href|title|target|rel)$/);
+				if (attr === "href") expect(value).toMatch(/^(https?:|mailto:|$)/i);
+			}
+		}
 	});
 });

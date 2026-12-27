@@ -3,6 +3,7 @@ import { nanoid } from "nanoid";
 import type { RequestHandler } from "./$types";
 import {
 	cachedJson,
+	getEnv,
 	guardGet,
 	guardPost,
 	jsonError,
@@ -11,18 +12,24 @@ import { commentCreateSchema } from "$lib/server/validation";
 import type { CommentRow } from "$lib/types";
 import { broadcast } from "$lib/server/broadcast";
 
+/** Read an integer query parameter; anything that is not a number gives the fallback. */
+function intParam(url: URL, name: string, fallback: number): number {
+	const value = Number.parseInt(url.searchParams.get(name) ?? "", 10);
+	return Number.isNaN(value) ? fallback : value;
+}
+
 export const GET: RequestHandler = async (event) => {
 	const guard = await guardGet(event);
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	const postId = event.params.id;
-	const db = event.platform!.env.DB;
+	const db = getEnv(event.platform).DB;
 
 	// Pagination defaults
-	const page = Math.max(1, parseInt(event.url.searchParams.get("page") || "1"));
+	const page = Math.max(1, intParam(event.url, "page", 1));
 	const limit = Math.min(
 		50,
-		Math.max(1, parseInt(event.url.searchParams.get("limit") || "50")),
+		Math.max(1, intParam(event.url, "limit", 50)),
 	);
 	const offset = (page - 1) * limit;
 
@@ -47,7 +54,7 @@ export const GET: RequestHandler = async (event) => {
 
 	// Get user votes if authenticated
 	let userVotes: Record<string, number> = {};
-	if ("user" in guard && guard.user && comments.length > 0) {
+	if (guard.user && comments.length > 0) {
 		const commentIds = comments.map((c) => c.id);
 		const placeholders = commentIds.map(() => "?").join(",");
 		const { results: votes } = await db
@@ -80,9 +87,9 @@ export const GET: RequestHandler = async (event) => {
 
 export const POST: RequestHandler = async (event) => {
 	const guard = await guardPost(event, "light");
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 	const postId = event.params.id;
-	const db = event.platform!.env.DB;
+	const db = getEnv(event.platform).DB;
 
 	// Validate body before DB lookup
 	let body: unknown;
@@ -113,7 +120,7 @@ export const POST: RequestHandler = async (event) => {
 			.prepare(
 				"INSERT INTO comments (id, post_id, user_id, body) VALUES (?, ?, ?, ?)",
 			)
-			.bind(commentId, postId, guard.user!.sub, parsed.data.body),
+			.bind(commentId, postId, guard.user.sub, parsed.data.body),
 		db
 			.prepare(
 				"UPDATE posts SET comment_count = comment_count + 1 WHERE id = ?",
@@ -142,10 +149,10 @@ export const POST: RequestHandler = async (event) => {
 /** Soft-delete own comment. */
 export const DELETE: RequestHandler = async (event) => {
 	const guard = await guardPost(event, "light");
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	const postId = event.params.id;
-	const db = event.platform!.env.DB;
+	const db = getEnv(event.platform).DB;
 	const commentId = event.url.searchParams.get("commentId");
 	if (!commentId)
 		return jsonError(400, "invalid_request", "commentId query param required");
@@ -158,7 +165,7 @@ export const DELETE: RequestHandler = async (event) => {
 		.first<{ user_id: string }>();
 
 	if (!comment) return jsonError(404, "not_found", "Comment not found");
-	if (comment.user_id !== guard.user!.sub)
+	if (comment.user_id !== guard.user.sub)
 		return jsonError(403, "forbidden", "You can only delete your own comments");
 
 	await db.batch([

@@ -3,7 +3,7 @@ import { createTestUser, authHeaders, clearRateLimits } from "../helpers/auth";
 
 test.beforeEach(() => clearRateLimits());
 
-const BASE = "http://localhost:5173";
+const BASE = process.env.PLAYWRIGHT_BASE_URL as string;
 const FAKE_POST_ID = "aaaabbbbccccddddeeee1";
 
 test.describe("POST /api/reactions — auth required", () => {

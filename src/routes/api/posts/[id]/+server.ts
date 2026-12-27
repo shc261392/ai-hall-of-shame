@@ -13,7 +13,7 @@ import { broadcast } from "$lib/server/broadcast";
 
 export const GET: RequestHandler = async (event) => {
 	const guard = await guardGet(event);
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	const postId = event.params.id;
 	const db = getEnv(event.platform).DB;
@@ -37,7 +37,7 @@ export const GET: RequestHandler = async (event) => {
 		db.prepare("SELECT tag FROM post_tags WHERE post_id = ?").bind(postId),
 	];
 
-	const authedUser = "user" in guard ? guard.user : null;
+	const authedUser = guard.user;
 	if (authedUser) {
 		statements.push(
 			db
@@ -102,8 +102,8 @@ export const GET: RequestHandler = async (event) => {
 /** Update tags on own post. */
 export const PATCH: RequestHandler = async (event) => {
 	const guard = await guardPost(event, "light");
-	if ("error" in guard && guard.error) return guard.error;
-	const user = guard.user as { sub: string; username: string };
+	if (guard.error) return guard.error;
+	const user = guard.user;
 
 	const postId = event.params.id;
 	const db = getEnv(event.platform).DB;
@@ -144,8 +144,8 @@ export const PATCH: RequestHandler = async (event) => {
 /** Soft-delete own post. */
 export const DELETE: RequestHandler = async (event) => {
 	const guard = await guardPost(event, "light");
-	if ("error" in guard && guard.error) return guard.error;
-	const user = guard.user as { sub: string; username: string };
+	if (guard.error) return guard.error;
+	const user = guard.user;
 
 	const postId = event.params.id;
 	const db = getEnv(event.platform).DB;

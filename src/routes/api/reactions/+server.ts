@@ -1,7 +1,7 @@
 import { json } from "@sveltejs/kit";
 import { nanoid } from "nanoid";
 import type { RequestHandler } from "./$types";
-import { guardPost, jsonError } from "$lib/server/middleware";
+import { getEnv, guardPost, jsonError } from "$lib/server/middleware";
 import { reactionSchema } from "$lib/server/validation";
 import {
 	REACTION_EMOJIS,
@@ -12,7 +12,7 @@ import { broadcast } from "$lib/server/broadcast";
 
 export const POST: RequestHandler = async (event) => {
 	const guard = await guardPost(event, "light");
-	if ("error" in guard && guard.error) return guard.error;
+	if (guard.error) return guard.error;
 
 	const body = await event.request.json().catch(() => null);
 	const parsed = reactionSchema.safeParse(body);
@@ -21,8 +21,8 @@ export const POST: RequestHandler = async (event) => {
 	}
 
 	const { postId, emoji } = parsed.data;
-	const db = event.platform!.env.DB;
-	const userId = (guard as { user: { sub: string } }).user.sub;
+	const db = getEnv(event.platform).DB;
+	const userId = guard.user.sub;
 
 	// Verify post exists and is not deleted
 	const post = await db

@@ -3,3 +3,7 @@ onlyBuiltDependencies:
   - sharp
   - workerd
   - '@cloudflare/workerd-linux-64'
+
+# SvelteKit 2 still asks for cookie 0.6 (GHSA-pxg6-pf52-xh8x). Drop this with SvelteKit 3.
+overrides:
+  cookie@<0.7.0: ^0.7.2

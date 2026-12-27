@@ -11,9 +11,9 @@ export function broadcast(
 	data: Record<string, unknown>,
 ) {
 	const db = platform?.env.DB;
-	if (!db) return;
+	if (!platform || !db) return;
 
-	platform!.context.waitUntil(
+	platform.context.waitUntil(
 		db
 			.prepare("INSERT INTO live_events (channel, event, data) VALUES (?, ?, ?)")
 			.bind(channel, event, JSON.stringify(data))
