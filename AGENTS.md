@@ -24,6 +24,7 @@ No Cloudflare account? Start with `CI=true pnpm dev`: AI tagging then stays off 
 | `pnpm verify` | everything CI runs: lint, types, unit tests, build, deploy dry run | ~45 s |
 | `pnpm test:e2e` | Playwright, API + UI. **Not in CI: run it before every deploy** | ~2 min |
 | `pnpm test:e2e tests/e2e/ui/passkey.test.ts` | one E2E file | ~30 s |
+| `pnpm test:e2e:build` | the page, passkey and header tests against the production build in `wrangler dev`. Run it before every deploy too | ~1 min |
 | `pnpm lint` / `pnpm check` / `pnpm test` | one step at a time | 1-15 s |
 
 `pnpm test:e2e` starts its own server on port 5187 (`E2E_PORT` changes it) with a throwaway database in `.wrangler/e2e`. It needs a browser: `pnpm exec playwright install chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at one you have. To test another **local** server, set `PLAYWRIGHT_BASE_URL` and `TEST_JWT_SECRET`. Never point it at production.
@@ -33,7 +34,7 @@ No Cloudflare account? Start with `CI=true pnpm dev`: AI tagging then stays off 
 - `src/routes/api/**/+server.ts`: the API. `src/routes/**/*.svelte`: the pages.
 - `src/lib/server/`: auth, guards, rate limits, zod schemas. `src/lib/utils/`: client helpers.
 - `migrations/*.sql`: D1 schema, applied in number order.
-- `scripts/patch-worker.js`: runs after `vite build`, adds the `LiveRoom` export the Worker needs.
+- `scripts/patch-worker.js`: runs after `vite build`, adds the `LiveRoom` export the Worker needs and wraps the Worker in `withSecurityHeaders()`.
 - `docs/backlog/known_issues.md`: known gaps. `agents/`: old plans, history only.
 
 ## Adding an API route
@@ -71,7 +72,9 @@ export const POST: RequestHandler = async (event) => {
 
 - `/api/test/*` (seed users, clear rate limits) exists only in `vite dev`; it is 404 in a build.
 - `pnpm deploy` is a pnpm built-in and fails. The script is **`pnpm run deploy`**.
-- `_headers` covers static files only. Pages and API responses come from the Worker and do not get its CSP or `X-Frame-Options`.
+- Security headers: edit `src/lib/server/security-headers.ts`, then copy the values to `_headers` (static files only; a unit test compares them).
+- The CSP blocks inline scripts and anything from another host. SvelteKit hashes its own inline scripts; one you add to `app.html` or `<svelte:head>` will not run. It uses hashes, not nonces, because pages are cached and shared between visitors.
+- Do not prerender a page without checking the CSP: prerendered HTML is a static file, so it gets the `_headers` policy, which has no script hashes.
 - `LiveRoom` is an unused stub (live updates poll `live_events` in D1), but `wrangler.toml` still needs the class.
 - Held back: SvelteKit 3 and adapter 8+ remove `event.platform` and move the deploy settings from `wrangler.toml` to `cloudflare.config.ts`. TypeScript 7 needs SvelteKit 3. Do these together, as their own change.
 
@@ -83,7 +86,7 @@ Needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in `.env` (or `wrangler
 
 ```bash
 git switch main && git pull && pnpm install --frozen-lockfile
-pnpm verify && pnpm test:e2e
+pnpm verify && pnpm test:e2e && pnpm test:e2e:build
 pnpm db:status:remote      # 1. which migrations are not on production yet?
 pnpm db:migrate:remote     # 2. only if there are any: before the code that needs them
 pnpm run deploy            # 3. build and upload the Worker
