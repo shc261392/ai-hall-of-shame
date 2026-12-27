@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { clearRateLimits } from "../helpers/auth";
+import { addPasskeyDevice, clearRateLimits } from "../helpers/auth";
 
 /**
  * Real WebAuthn round trips through Chromium's virtual authenticator.
@@ -8,18 +8,7 @@ import { clearRateLimits } from "../helpers/auth";
 test.describe("Passkey authentication", () => {
 	test.beforeEach(async ({ page }) => {
 		await clearRateLimits();
-		const cdp = await page.context().newCDPSession(page);
-		await cdp.send("WebAuthn.enable");
-		await cdp.send("WebAuthn.addVirtualAuthenticator", {
-			options: {
-				protocol: "ctap2",
-				transport: "internal",
-				hasResidentKey: true,
-				hasUserVerification: true,
-				isUserVerified: true,
-				automaticPresenceSimulation: true,
-			},
-		});
+		await addPasskeyDevice(page);
 		await page.goto("/");
 		await page.waitForLoadState("networkidle");
 	});

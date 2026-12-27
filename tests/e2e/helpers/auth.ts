@@ -4,6 +4,7 @@
  * Creates JWTs and seeds test users via the dev-only HTTP endpoints.
  * TEST_JWT_SECRET must match the server's JWT_SECRET; playwright.config.ts takes care of it.
  */
+import type { Page } from "@playwright/test";
 import { SignJWT } from "jose";
 
 /** Always set by playwright.config.ts. */
@@ -64,4 +65,20 @@ export async function clearRateLimits(): Promise<void> {
 	} catch {
 		// Silently ignore — server may not be ready
 	}
+}
+
+/** Give the page a virtual authenticator, so passkey dialogs are answered automatically. */
+export async function addPasskeyDevice(page: Page): Promise<void> {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send("WebAuthn.enable");
+	await cdp.send("WebAuthn.addVirtualAuthenticator", {
+		options: {
+			protocol: "ctap2",
+			transport: "internal",
+			hasResidentKey: true,
+			hasUserVerification: true,
+			isUserVerified: true,
+			automaticPresenceSimulation: true,
+		},
+	});
 }
